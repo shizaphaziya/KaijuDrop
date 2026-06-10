@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     if (body.price !== undefined) updateData.price = body.price;
     if (body.description) updateData.description = body.description;
     if (body.imageUrl) updateData.imageUrl = body.imageUrl;
-    if (body.gallery) updateData.gallery = body.gallery;
+    if (body.gallery !== undefined) updateData.gallery = body.gallery;
 
     if (Object.keys(updateData).length > 0) {
       await db.update(products).set(updateData).where(eq(products.id, productId)).run();

@@ -12,6 +12,7 @@ export const products = sqliteTable('products', {
   price: integer('price').notNull(),
   description: text('description').notNull(),
   imageUrl: text('image_url').notNull(),
+  gallery: text('gallery', { mode: 'json' }).$type<{ type: 'image' | 'video', url: string }[]>().default([]).notNull(),
 });
 
 export const productsRelations = relations(products, ({ many }) => ({

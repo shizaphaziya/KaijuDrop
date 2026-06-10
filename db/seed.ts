@@ -24,6 +24,10 @@ async function seed() {
         price: 18900,
         description: 'Потрясающая фигурка в масштабе 1/7, запечатлевшая легендарную технику Hollow Purple.',
         imageUrl: '/images/gojo.png',
+        gallery: [
+            { type: 'image', url: '/images/gojo.png' },
+            { type: 'video', url: '<iframe src="https://newtubenuxt.netlify.app//embed/c57a03fb-088b-427a-9ebe-cfc516401c8e" width="100%" height="100%" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' }
+        ],
         variants: [{ name: 'Масштаб 1/7', stock: 5 }, { name: 'Специальное изд.', stock: 2 }]
       },
       {
@@ -33,6 +37,7 @@ async function seed() {
         price: 15500,
         description: 'Детализированная фигурка Аски в ее культовом красном тестовом костюме.',
         imageUrl: '/images/asuka.png',
+        gallery: [],
         variants: [{ name: 'Стандарт', stock: 10 }, { name: 'Металлик', stock: 0 }]
       },
       {
@@ -42,6 +47,7 @@ async function seed() {
         price: 6500,
         description: 'Тяжелое хлопковое худи с качественным принтом Гатса в доспехах Берсерка.',
         imageUrl: '/images/guts.png',
+        gallery: [],
         variants: [{ name: 'M', stock: 15 }, { name: 'L', stock: 10 }, { name: 'XL', stock: 5 }]
       },
       {
@@ -51,6 +57,7 @@ async function seed() {
         price: 4500,
         description: 'Очаровательная фигурка Дэндзи и его лучшего друга Почиты.',
         imageUrl: '/images/denji-pochita.png',
+        gallery: [],
         variants: [{ name: 'Стандарт', stock: 30 }]
       },
       {
@@ -60,6 +67,7 @@ async function seed() {
         price: 3200,
         description: 'Высококачественный зеленый плащ с вышивкой "Крылья Свободы".',
         imageUrl: '/images/survey-corps.png',
+        gallery: [],
         variants: [{ name: 'S', stock: 5 }, { name: 'L', stock: 8 }]
       },
       {
@@ -69,6 +77,7 @@ async function seed() {
         price: 21000,
         description: 'Элегантная и устрашающая фигурка Макимы, стоящей на обломках.',
         imageUrl: '/images/makima.png',
+        gallery: [],
         variants: [{ name: 'Масштаб 1/7', stock: 3 }]
       },
       {
@@ -78,6 +87,7 @@ async function seed() {
         price: 2800,
         description: 'Футболка в стиле streetwear с глитч-артом 2B.',
         imageUrl: '/images/2b-shirt.png',
+        gallery: [],
         variants: [{ name: 'S', stock: 10 }, { name: 'M', stock: 10 }, { name: 'L', stock: 10 }]
       },
       {
@@ -87,6 +97,7 @@ async function seed() {
         price: 1800,
         description: 'Точная копия знаменитой шляпы Луффи из натуральной соломки.',
         imageUrl: '/images/straw-hat.png',
+        gallery: [],
         variants: [{ name: 'Стандарт', stock: 50 }]
       },
       {
@@ -96,6 +107,7 @@ async function seed() {
         price: 7500,
         description: 'Полноразмерная стальная реплика (не заточена) меча Зеницу.',
         imageUrl: '/images/zenitsu-sword.png',
+        gallery: [],
         variants: [{ name: 'Сталь', stock: 4 }, { name: 'Пена', stock: 15 }]
       },
       {
@@ -105,6 +117,7 @@ async function seed() {
         price: 1200,
         description: 'Глянцевый арт-принт формата A3 с Киллуа в режиме Godspeed.',
         imageUrl: '/images/killua-print.png',
+        gallery: [],
         variants: [{ name: 'A3', stock: 100 }]
       },
       {
@@ -114,6 +127,7 @@ async function seed() {
         price: 5800,
         description: 'Динамичная фигурка Пауэр, замахнувшейся своей кровавой косой.',
         imageUrl: '/images/power.png',
+        gallery: [],
         variants: [{ name: 'Стандарт', stock: 12 }]
       },
       {
@@ -123,6 +137,7 @@ async function seed() {
         price: 2200,
         description: 'Кепка в стиле dad-hat с вышитым красным облаком Акацуки.',
         imageUrl: '/images/akatsuki-cap.png',
+        gallery: [],
         variants: [{ name: 'Регулируемая', stock: 25 }]
       },
       {
@@ -132,6 +147,7 @@ async function seed() {
         price: 4800,
         description: 'Официальная реплика игровой формы волейбольной команды Карасуно.',
         imageUrl: '/images/haikyuu-jersey.png',
+        gallery: [],
         variants: [{ name: 'S', stock: 5 }, { name: 'M', stock: 5 }, { name: 'L', stock: 5 }]
       },
       {
@@ -141,6 +157,7 @@ async function seed() {
         price: 16800,
         description: 'Смертоносная и прекрасная Йор Форджер в костюме наемной убийцы.',
         imageUrl: '/images/yor.png',
+        gallery: [],
         variants: [{ name: 'Масштаб 1/7', stock: 4 }]
       },
       {
@@ -150,6 +167,7 @@ async function seed() {
         price: 9500,
         description: 'Премиальная желтая куртка Дэвида Мартинеса со светящимися вставками.',
         imageUrl: '/images/david-jacket.png',
+        gallery: [],
         variants: [{ name: 'M', stock: 2 }, { name: 'L', stock: 0 }]
       },
       {
@@ -159,6 +177,7 @@ async function seed() {
         price: 12500,
         description: 'Массивная фигурка Евангелиона-01 в боевой стойке.',
         imageUrl: '/images/eva01.png',
+        gallery: [],
         variants: [{ name: 'Стандарт', stock: 7 }]
       }
     ];
@@ -171,6 +190,7 @@ async function seed() {
         price: item.price,
         description: item.description,
         imageUrl: item.imageUrl,
+        gallery: item.gallery as any,
       }).returning().get();
 
       if (inserted) {
