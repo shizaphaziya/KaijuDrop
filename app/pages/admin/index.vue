@@ -73,10 +73,14 @@ const updateStatus = async (orderId: number, newStatus: string) => {
           </div>
           <h1 class="text-6xl font-black uppercase tracking-tighter italic">Командный <span class="text-[#00FF9C]">центр</span></h1>
         </div>
+        <div class="flex gap-4">
+        <NuxtLink to="/admin/products" class="btn-neo py-2 px-4 text-xs bg-transparent text-white border-white/20 hover:border-white">
+          Управление товарами
+        </NuxtLink>
         <button @click="refresh()" class="btn-neo py-2 px-4 text-xs">
           <RefreshCw :size="14" :class="{'animate-spin': pending}" class="mr-2" />
           Обновить сигнал
-        </button>
+        </button></div>
       </div>
 
       <!-- Stats Overview -->
