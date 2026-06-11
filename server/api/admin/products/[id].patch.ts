@@ -20,13 +20,13 @@ export default defineEventHandler(async (event) => {
     if (body.gallery !== undefined) updateData.gallery = body.gallery;
 
     if (Object.keys(updateData).length > 0) {
-      await db.update(products).set(updateData).where(eq(products.id, productId)).run();
+      await db.update(products).set(updateData).where(eq(products.id, productId));
     }
 
     // 2. Sync variants
     if (body.variants && Array.isArray(body.variants)) {
       // First, get existing variants
-      const existingVariants = await db.select().from(productVariants).where(eq(productVariants.productId, productId)).all();
+      const existingVariants = await db.select().from(productVariants).where(eq(productVariants.productId, productId));
 
       const variantIdsToKeep = [];
       for (const variant of body.variants) {
@@ -34,8 +34,7 @@ export default defineEventHandler(async (event) => {
           // Update existing
           await db.update(productVariants)
             .set({ variantName: variant.variantName, stock: variant.stock })
-            .where(eq(productVariants.id, variant.id))
-            .run();
+            .where(eq(productVariants.id, variant.id));
           variantIdsToKeep.push(variant.id);
         } else if (variant.variantName && variant.stock !== undefined) {
           // Create new
@@ -43,15 +42,15 @@ export default defineEventHandler(async (event) => {
             productId: productId,
             variantName: variant.variantName,
             stock: variant.stock
-          }).returning().get();
-          if (inserted) variantIdsToKeep.push(inserted.id);
+          }).returning();
+          if (inserted && inserted.length > 0) variantIdsToKeep.push(inserted[0].id);
         }
       }
 
       // Delete variants not in the list
       for (const oldVariant of existingVariants) {
         if (!variantIdsToKeep.includes(oldVariant.id)) {
-          await db.delete(productVariants).where(eq(productVariants.id, oldVariant.id)).run();
+          await db.delete(productVariants).where(eq(productVariants.id, oldVariant.id));
         }
       }
     }

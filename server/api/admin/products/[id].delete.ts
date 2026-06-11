@@ -8,9 +8,9 @@ export default defineEventHandler(async (event) => {
   const productId = parseInt(idStr);
 
   try {
-    const deleted = await db.delete(products).where(eq(products.id, productId)).returning().get();
+    const deleted = await db.delete(products).where(eq(products.id, productId)).returning();
 
-    if (!deleted) {
+    if (!deleted || deleted.length === 0) {
       throw createError({ statusCode: 404, statusMessage: 'Product not found' });
     }
 

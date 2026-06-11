@@ -10,7 +10,7 @@ await setup();
 
 describe('Checkout API Endpoint', () => {
   beforeEach(() => {
-    resetAndSeedDatabase();
+    await resetAndSeedDatabase();
   });
 
   it('POST /api/checkout should successfully process order and reduce stock', async () => {

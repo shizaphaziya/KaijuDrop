@@ -8,7 +8,7 @@ await setup();
 describe('Merch API Endpoints', () => {
   beforeEach(() => {
     // Reset and seed the database before each test
-    resetAndSeedDatabase();
+    await resetAndSeedDatabase();
   });
 
   it('GET /api/merch should return all items with their variants', async () => {
