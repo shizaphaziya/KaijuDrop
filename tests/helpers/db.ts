@@ -67,7 +67,10 @@ export async function resetAndSeedDatabase() {
       description: item.description,
       imageUrl: item.imageUrl,
     });
+  }
 
+  // Separate loops because Drizzle Postgres async behaviour might cause race conditions
+  for (const item of merch) {
     for (const variant of item.variants) {
       await db.insert(productVariants).values({
         id: variant.id,

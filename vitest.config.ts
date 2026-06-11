@@ -5,13 +5,12 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     globals: true,
-    environment: 'happy-dom',
+    environment: 'node',
     setupFiles: ['./tests/setup.ts'],
     alias: {
       '~': '.',
       '@': '.',
     },
-    // Nuxt test utils configuration requires the server setting
     server: {
       deps: {
         inline: ['@nuxt/test-utils']

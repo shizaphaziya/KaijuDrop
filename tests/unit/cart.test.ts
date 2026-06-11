@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useCartStore } from '../../app/stores/cart';
+import { setActivePinia, createPinia } from 'pinia';
 
 describe('Pinia Cart Store', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
   const mockItem = {
     id: 1,
     productId: 101,

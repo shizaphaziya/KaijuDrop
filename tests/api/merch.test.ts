@@ -6,7 +6,7 @@ import { resetAndSeedDatabase } from '../helpers/db';
 await setup();
 
 describe('Merch API Endpoints', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset and seed the database before each test
     await resetAndSeedDatabase();
   });
