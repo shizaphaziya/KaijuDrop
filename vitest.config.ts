@@ -1,24 +1,21 @@
-import { defineVitestConfig } from '@nuxt/test-utils/config'
+import { defineConfig } from 'vitest/config';
+import vue from '@vitejs/plugin-vue';
 
-export default defineVitestConfig({
+export default defineConfig({
+  plugins: [vue()],
   test: {
-    environment: 'node',
-    setupFiles: ['./tests/setup.ts'],
     globals: true,
-  },
-  plugins: [
-    {
-      name: 'ignore-bun-test',
-      enforce: 'pre',
-      resolveId(id) {
-        if (id === 'bun:test') {
-          return { id: 'bun:test', external: true };
-        }
-      },
+    environment: 'happy-dom',
+    setupFiles: ['./tests/setup.ts'],
+    alias: {
+      '~': '.',
+      '@': '.',
     },
-  ],
-})
-
-
-
-
+    // Nuxt test utils configuration requires the server setting
+    server: {
+      deps: {
+        inline: ['@nuxt/test-utils']
+      }
+    }
+  },
+});
