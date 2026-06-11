@@ -6,11 +6,6 @@ import { eq } from 'drizzle-orm';
  * POST /api/checkout
  * Handles order creation and inventory management in a single atomic operation.
  * 
- * CRITICAL TECHNICAL REQUIREMENT:
- * This handler uses better-sqlite3 via Drizzle. All logic within the db.transaction()
- * block MUST be strictly synchronous. Do not use async/await inside the transaction
- * callback, as it will lead to runtime errors or deadlocks in the SQLite driver.
- * 
  * Flow:
  * 1. Validate incoming items.
  * 2. Start transaction.
@@ -38,19 +33,18 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = db.transaction((tx) => {
+    const result = await db.transaction(async (tx) => {
       // 1. Calculate total price
       const totalPrice = items.reduce((acc: number, i: any) => acc + (i.price * i.quantity), 0);
 
       // 2. Create the Order record
-      // .get() returns the first row directly for better-sqlite3
-      const newOrder = tx.insert(orders).values({
+      const [newOrder] = await tx.insert(orders).values({
         customerName,
         customerEmail,
         totalPrice,
         status: 'pending',
         createdAt: new Date()
-      }).returning().get();
+      }).returning();
 
       if (!newOrder) {
         throw new Error('Failed to create order record');
@@ -58,11 +52,10 @@ export default defineEventHandler(async (event) => {
 
       // 3. Process each item: Check stock -> Update stock -> Create OrderItem
       for (const item of items) {
-        // Use standard select instead of relational query to ensure sync execution
-        const variant = tx.select()
+        // Use standard select
+        const [variant] = await tx.select()
           .from(productVariants)
-          .where(eq(productVariants.id, item.variantId))
-          .get();
+          .where(eq(productVariants.id, item.variantId));
 
         if (!variant) {
           throw new Error(`Variant ${item.variantId} not found`);
@@ -73,18 +66,17 @@ export default defineEventHandler(async (event) => {
         }
 
         // Decrement stock
-        tx.update(productVariants)
+        await tx.update(productVariants)
           .set({ stock: variant.stock - item.quantity })
-          .where(eq(productVariants.id, item.variantId))
-          .run();
+          .where(eq(productVariants.id, item.variantId));
 
         // Create the linkage
-        tx.insert(orderItems).values({
+        await tx.insert(orderItems).values({
           orderId: newOrder.id,
           variantId: item.variantId,
           quantity: item.quantity,
           priceAtPurchase: item.price
-        }).run();
+        });
       }
 
       return newOrder;

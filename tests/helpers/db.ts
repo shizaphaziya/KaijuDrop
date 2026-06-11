@@ -2,15 +2,15 @@ import { db } from '../../server/database/client';
 import { products, productVariants, orders, orderItems } from '../../server/database/schema';
 
 /**
- * Resets the sqlite_test.db database by deleting all rows
+ * Resets the postgres test database by deleting all rows
  * and seeding it with a standard set of test products and variants.
  */
-export function resetAndSeedDatabase() {
+export async function resetAndSeedDatabase() {
   // 1. Clean existing data in reverse relation order
-  db.delete(orderItems).run();
-  db.delete(orders).run();
-  db.delete(productVariants).run();
-  db.delete(products).run();
+  await db.delete(orderItems);
+  await db.delete(orders);
+  await db.delete(productVariants);
+  await db.delete(products);
 
   // 2. Insert standard test merch items
   const merch = [
@@ -58,7 +58,7 @@ export function resetAndSeedDatabase() {
 
   // Insert items using explicit IDs to make test assertions easy and robust
   for (const item of merch) {
-    db.insert(products).values({
+    await db.insert(products).values({
       id: item.id,
       title: item.title,
       franchise: item.franchise,
@@ -66,15 +66,15 @@ export function resetAndSeedDatabase() {
       price: item.price,
       description: item.description,
       imageUrl: item.imageUrl,
-    }).run();
+    });
 
     for (const variant of item.variants) {
-      db.insert(productVariants).values({
+      await db.insert(productVariants).values({
         id: variant.id,
         productId: item.id,
         variantName: variant.name,
         stock: variant.stock,
-      }).run();
+      });
     }
   }
 }

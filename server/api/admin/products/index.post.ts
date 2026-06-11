@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const newProduct = await db.insert(products).values({
+    const insertedProducts = await db.insert(products).values({
       title: body.title,
       franchise: body.franchise,
       category: body.category,
@@ -17,7 +17,9 @@ export default defineEventHandler(async (event) => {
       description: body.description,
       imageUrl: body.imageUrl,
       gallery: body.gallery || [],
-    }).returning().get();
+    }).returning();
+
+    const newProduct = insertedProducts[0];
 
     if (body.variants && Array.isArray(body.variants)) {
       for (const variant of body.variants) {
@@ -26,7 +28,7 @@ export default defineEventHandler(async (event) => {
              productId: newProduct.id,
              variantName: variant.variantName,
              stock: variant.stock
-           }).run();
+           });
         }
       }
     }
