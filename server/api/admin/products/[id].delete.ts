@@ -1,16 +1,20 @@
 import { db } from '../../../database/client';
-import { products } from '../../../database/schema';
-import { eq } from 'drizzle-orm';
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler((event) => {
   const idStr = getRouterParam(event, 'id');
   if (!idStr) throw createError({ statusCode: 400, statusMessage: 'Product ID required' });
   const productId = parseInt(idStr);
 
   try {
-    const deleted = await db.delete(products).where(eq(products.id, productId)).returning();
+    // Сначала удаляем связанные варианты
+    const deleteVariantsSql = 'DELETE FROM product_variants WHERE productId = ?';
+    db.prepare(deleteVariantsSql).run(productId);
 
-    if (!deleted || deleted.length === 0) {
+    // Затем удаляем сам продукт
+    const deleteProductSql = 'DELETE FROM products WHERE id = ?';
+    const info = db.prepare(deleteProductSql).run(productId);
+
+    if (info.changes === 0) {
       throw createError({ statusCode: 404, statusMessage: 'Product not found' });
     }
 

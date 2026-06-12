@@ -1,6 +1,4 @@
 import { db } from '../database/client';
-import { orders, orderItems, productVariants } from '../database/schema';
-import { eq } from 'drizzle-orm';
 
 /**
  * POST /api/checkout
@@ -33,29 +31,42 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await db.transaction(async (tx) => {
+    const result = db.transaction(() => {
       // 1. Calculate total price
       const totalPrice = items.reduce((acc: number, i: any) => acc + (i.price * i.quantity), 0);
 
       // 2. Create the Order record
-      const [newOrder] = await tx.insert(orders).values({
+      const orderInsertSql = `
+        INSERT INTO orders (customerName, customerEmail, totalPrice, status, createdAt)
+        VALUES (?, ?, ?, ?, ?)
+      `;
+      const orderInfo = db.prepare(orderInsertSql).run(
         customerName,
         customerEmail,
         totalPrice,
-        status: 'pending',
-        createdAt: new Date()
-      }).returning();
+        'pending',
+        new Date().toISOString()
+      );
+      const newOrderId = orderInfo.lastInsertRowid;
 
-      if (!newOrder) {
+      if (!newOrderId) {
         throw new Error('Failed to create order record');
       }
 
-      // 3. Process each item: Check stock -> Update stock -> Create OrderItem
+      // 3. Process each item
+      const selectVariantSql = 'SELECT * FROM product_variants WHERE id = ?';
+      const updateStockSql = 'UPDATE product_variants SET stock = ? WHERE id = ?';
+      const insertOrderItemSql = `
+        INSERT INTO order_items (orderId, variantId, quantity, unitPrice)
+        VALUES (?, ?, ?, ?)
+      `;
+      
+      const selectVariant = db.prepare(selectVariantSql);
+      const updateStock = db.prepare(updateStockSql);
+      const insertOrderItem = db.prepare(insertOrderItemSql);
+
       for (const item of items) {
-        // Use standard select
-        const [variant] = await tx.select()
-          .from(productVariants)
-          .where(eq(productVariants.id, item.variantId));
+        const variant: any = selectVariant.get(item.variantId);
 
         if (!variant) {
           throw new Error(`Variant ${item.variantId} not found`);
@@ -65,22 +76,13 @@ export default defineEventHandler(async (event) => {
           throw new Error(`SOLDOUT:${item.title} (${item.variantName})`);
         }
 
-        // Decrement stock
-        await tx.update(productVariants)
-          .set({ stock: variant.stock - item.quantity })
-          .where(eq(productVariants.id, item.variantId));
-
-        // Create the linkage
-        await tx.insert(orderItems).values({
-          orderId: newOrder.id,
-          variantId: item.variantId,
-          quantity: item.quantity,
-          priceAtPurchase: item.price
-        });
+        updateStock.run(variant.stock - item.quantity, item.variantId);
+        insertOrderItem.run(newOrderId, item.variantId, item.quantity, item.price);
       }
 
-      return newOrder;
-    });
+      const selectOrderSql = 'SELECT * FROM orders WHERE id = ?';
+      return db.prepare(selectOrderSql).get(newOrderId);
+    })();
 
     return { success: true, order: result };
   } catch (error: any) {

@@ -1,6 +1,4 @@
 import { db } from '../database/client';
-import { products } from '../database/schema';
-import { eq, and } from 'drizzle-orm';
 
 /**
  * GET /api/merch
@@ -12,25 +10,75 @@ import { eq, and } from 'drizzle-orm';
  * @param category - Optional category filter (e.g., 'figure').
  * @returns Array of products with nested variants.
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler((event) => {
   const query = getQuery(event);
   const franchise = query.franchise as string;
   const category = query.category as string;
 
+  let sql = `
+    SELECT
+      p.id as productId,
+      p.title,
+      p.franchise,
+      p.category,
+      p.price,
+      p.description,
+      p.imageUrl,
+      p.gallery,
+      pv.id as variantId,
+      pv.variantName,
+      pv.stock
+    FROM products p
+    LEFT JOIN product_variants pv ON p.id = pv.productId
+  `;
 
   const conditions = [];
-  if (franchise) conditions.push(eq(products.franchise, franchise));
-  if (category) conditions.push(eq(products.category, category));
+  const params: any[] = [];
+  if (franchise) {
+    conditions.push('p.franchise = ?');
+    params.push(franchise);
+  }
+  if (category) {
+    conditions.push('p.category = ?');
+    params.push(category);
+  }
+
+  if (conditions.length > 0) {
+    sql += ' WHERE ' + conditions.join(' AND ');
+  }
 
   try {
-    const results = await db.query.products.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
-      with: {
-        variants: true
-      }
-    });
+    const rows = db.prepare(sql).all(...params);
 
-    return results;
+    const productsMap = new Map();
+
+    for (const row of rows) {
+      if (!productsMap.has(row.productId)) {
+        productsMap.set(row.productId, {
+          id: row.productId,
+          title: row.title,
+          franchise: row.franchise,
+          category: row.category,
+          price: row.price,
+          description: row.description,
+          imageUrl: row.imageUrl,
+          gallery: row.gallery ? JSON.parse(row.gallery) : [],
+          variants: [],
+        });
+      }
+
+      const product = productsMap.get(row.productId);
+      if (row.variantId) {
+        product.variants.push({
+          id: row.variantId,
+          productId: row.productId,
+          variantName: row.variantName,
+          stock: row.stock,
+        });
+      }
+    }
+
+    return Array.from(productsMap.values());
   } catch (error) {
     console.error('API Error (merch):', error);
     throw createError({

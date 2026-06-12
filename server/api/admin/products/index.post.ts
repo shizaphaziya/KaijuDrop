@@ -1,5 +1,4 @@
 import { db } from '../../../database/client';
-import { products, productVariants } from '../../../database/schema';
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
@@ -9,29 +8,39 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const insertedProducts = await db.insert(products).values({
-      title: body.title,
-      franchise: body.franchise,
-      category: body.category,
-      price: body.price,
-      description: body.description,
-      imageUrl: body.imageUrl,
-      gallery: body.gallery || [],
-    }).returning();
+    const newProduct = db.transaction(() => {
+      const productInsertSql = `
+        INSERT INTO products (title, franchise, category, price, description, imageUrl, gallery)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `;
+      const productInfo = db.prepare(productInsertSql).run(
+        body.title,
+        body.franchise,
+        body.category,
+        body.price,
+        body.description,
+        body.imageUrl,
+        JSON.stringify(body.gallery || [])
+      );
 
-    const newProduct = insertedProducts[0];
+      const newProductId = productInfo.lastInsertRowid;
 
-    if (body.variants && Array.isArray(body.variants)) {
-      for (const variant of body.variants) {
-        if (variant.variantName && variant.stock !== undefined) {
-           await db.insert(productVariants).values({
-             productId: newProduct.id,
-             variantName: variant.variantName,
-             stock: variant.stock
-           });
+      if (body.variants && Array.isArray(body.variants)) {
+        const variantInsertSql = `
+          INSERT INTO product_variants (productId, variantName, stock)
+          VALUES (?, ?, ?)
+        `;
+        const insertVariant = db.prepare(variantInsertSql);
+        for (const variant of body.variants) {
+          if (variant.variantName && variant.stock !== undefined) {
+            insertVariant.run(newProductId, variant.variantName, variant.stock);
+          }
         }
       }
-    }
+      
+      const selectSql = 'SELECT * FROM products WHERE id = ?';
+      return db.prepare(selectSql).get(newProductId);
+    })();
 
     return newProduct;
   } catch (error) {

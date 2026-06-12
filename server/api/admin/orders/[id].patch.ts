@@ -1,6 +1,4 @@
 import { db } from '../../../database/client';
-import { orders } from '../../../database/schema';
-import { eq } from 'drizzle-orm';
 
 /**
  * PATCH /api/admin/orders/[id]
@@ -35,19 +33,21 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await db.update(orders)
-      .set({ status })
-      .where(eq(orders.id, parseInt(id)))
-      .returning();
+    const orderId = parseInt(id);
+    const updateSql = 'UPDATE orders SET status = ? WHERE id = ?';
+    const info = db.prepare(updateSql).run(status, orderId);
 
-    if (result.length === 0) {
+    if (info.changes === 0) {
       throw createError({
         statusCode: 404,
         statusMessage: 'Order not found',
       });
     }
 
-    return result[0];
+    const selectSql = 'SELECT * FROM orders WHERE id = ?';
+    const updatedOrder = db.prepare(selectSql).get(orderId);
+
+    return updatedOrder;
   } catch (error: any) {
     if (error.statusCode) throw error;
     

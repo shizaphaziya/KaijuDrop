@@ -1,9 +1,6 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema';
+import Database from 'better-sqlite3'; // Импортируем better-sqlite3
 
-const connectionString = process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/kaijudrop';
+// Путь к локальному файлу базы данных
+const sqlite = new Database('./kaijudrop.db');
 
-// Disable prefetch as it is not supported for "Transaction" pool mode
-export const client = postgres(connectionString, { prepare: false });
-export const db = drizzle(client, { schema });
+export const db = sqlite; // Теперь экспортируем сам экземпляр better-sqlite3

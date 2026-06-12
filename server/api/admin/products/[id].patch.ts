@@ -1,6 +1,4 @@
 import { db } from '../../../database/client';
-import { products, productVariants } from '../../../database/schema';
-import { eq } from 'drizzle-orm';
 
 export default defineEventHandler(async (event) => {
   const idStr = getRouterParam(event, 'id');
@@ -9,51 +7,57 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event);
 
   try {
-    // 1. Update product base info
-    const updateData: any = {};
-    if (body.title) updateData.title = body.title;
-    if (body.franchise) updateData.franchise = body.franchise;
-    if (body.category) updateData.category = body.category;
-    if (body.price !== undefined) updateData.price = body.price;
-    if (body.description) updateData.description = body.description;
-    if (body.imageUrl) updateData.imageUrl = body.imageUrl;
-    if (body.gallery !== undefined) updateData.gallery = body.gallery;
+    db.transaction(() => {
+      // 1. Update product base info
+      const updateFields: string[] = [];
+      const params: any[] = [];
+      
+      if (body.title !== undefined) { updateFields.push('title = ?'); params.push(body.title); }
+      if (body.franchise !== undefined) { updateFields.push('franchise = ?'); params.push(body.franchise); }
+      if (body.category !== undefined) { updateFields.push('category = ?'); params.push(body.category); }
+      if (body.price !== undefined) { updateFields.push('price = ?'); params.push(body.price); }
+      if (body.description !== undefined) { updateFields.push('description = ?'); params.push(body.description); }
+      if (body.imageUrl !== undefined) { updateFields.push('imageUrl = ?'); params.push(body.imageUrl); }
+      if (body.gallery !== undefined) { updateFields.push('gallery = ?'); params.push(JSON.stringify(body.gallery)); }
 
-    if (Object.keys(updateData).length > 0) {
-      await db.update(products).set(updateData).where(eq(products.id, productId));
-    }
-
-    // 2. Sync variants
-    if (body.variants && Array.isArray(body.variants)) {
-      // First, get existing variants
-      const existingVariants = await db.select().from(productVariants).where(eq(productVariants.productId, productId));
-
-      const variantIdsToKeep = [];
-      for (const variant of body.variants) {
-        if (variant.id) {
-          // Update existing
-          await db.update(productVariants)
-            .set({ variantName: variant.variantName, stock: variant.stock })
-            .where(eq(productVariants.id, variant.id));
-          variantIdsToKeep.push(variant.id);
-        } else if (variant.variantName && variant.stock !== undefined) {
-          // Create new
-          const inserted = await db.insert(productVariants).values({
-            productId: productId,
-            variantName: variant.variantName,
-            stock: variant.stock
-          }).returning();
-          if (inserted && inserted.length > 0) variantIdsToKeep.push(inserted[0].id);
-        }
+      if (updateFields.length > 0) {
+        const sql = `UPDATE products SET ${updateFields.join(', ')} WHERE id = ?`;
+        params.push(productId);
+        db.prepare(sql).run(...params);
       }
 
-      // Delete variants not in the list
-      for (const oldVariant of existingVariants) {
-        if (!variantIdsToKeep.includes(oldVariant.id)) {
-          await db.delete(productVariants).where(eq(productVariants.id, oldVariant.id));
+      // 2. Sync variants
+      if (body.variants && Array.isArray(body.variants)) {
+        const existingVariants = db.prepare('SELECT id FROM product_variants WHERE productId = ?').all(productId);
+        const existingVariantIds = new Set(existingVariants.map((v: any) => v.id));
+        
+        const incomingVariantIds = new Set();
+
+        for (const variant of body.variants) {
+          if (variant.id) {
+            const variantId = variant.id;
+            incomingVariantIds.add(variantId);
+            if (existingVariantIds.has(variantId)) {
+              // Update existing
+              db.prepare('UPDATE product_variants SET variantName = ?, stock = ? WHERE id = ?')
+                .run(variant.variantName, variant.stock, variantId);
+            }
+          } else if (variant.variantName && variant.stock !== undefined) {
+            // Create new
+            const info = db.prepare('INSERT INTO product_variants (productId, variantName, stock) VALUES (?, ?, ?)')
+              .run(productId, variant.variantName, variant.stock);
+            incomingVariantIds.add(info.lastInsertRowid);
+          }
+        }
+
+        // Delete variants not in the incoming list
+        for (const oldId of existingVariantIds) {
+          if (!incomingVariantIds.has(oldId)) {
+            db.prepare('DELETE FROM product_variants WHERE id = ?').run(oldId);
+          }
         }
       }
-    }
+    })(); // Immediately invoke the transaction
 
     return { success: true };
   } catch (error) {

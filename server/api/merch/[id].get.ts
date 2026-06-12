@@ -1,12 +1,10 @@
 import { db } from '../../database/client';
-import { products } from '../../database/schema';
-import { eq } from 'drizzle-orm';
 
 /**
  * GET /api/merch/:id
  * Returns details for a single product.
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler((event) => {
   const idParam = event.context.params?.id;
   const id = parseInt(idParam || '');
 
@@ -18,21 +16,57 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await db.query.products.findFirst({
-      where: eq(products.id, id),
-      with: {
-        variants: true
-      }
-    });
+    const sql = `
+      SELECT
+        p.id as productId,
+        p.title,
+        p.franchise,
+        p.category,
+        p.price,
+        p.description,
+        p.imageUrl,
+        p.gallery,
+        pv.id as variantId,
+        pv.variantName,
+        pv.stock
+      FROM products p
+      LEFT JOIN product_variants pv ON p.id = pv.productId
+      WHERE p.id = ?
+    `;
 
-    if (!result) {
+    const rows = db.prepare(sql).all(id);
+
+    if (rows.length === 0) {
       throw createError({
         statusCode: 404,
         statusMessage: 'Product not found',
       });
     }
 
-    return result;
+    const product = {
+      id: rows[0].productId,
+      title: rows[0].title,
+      franchise: rows[0].franchise,
+      category: rows[0].category,
+      price: rows[0].price,
+      description: rows[0].description,
+      imageUrl: rows[0].imageUrl,
+      gallery: rows[0].gallery ? JSON.parse(rows[0].gallery) : [],
+      variants: [],
+    };
+
+    for (const row of rows) {
+      if (row.variantId) {
+        (product.variants as any).push({
+          id: row.variantId,
+          productId: row.productId,
+          variantName: row.variantName,
+          stock: row.stock,
+        });
+      }
+    }
+
+    return product;
   } catch (error: any) {
     if (error.statusCode) throw error;
     console.error('API Error (merch id):', error);
