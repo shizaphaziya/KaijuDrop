@@ -8,12 +8,14 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "db:push:test": "NODE_ENV=test npx drizzle-kit push",
-    "test:unit": "node --experimental-vm-modules node_modules/vitest/vitest.mjs run --dir tests/unit",
-    "test:api": "NODE_ENV=test DATABASE_URL=postgres://postgres:postgres@localhost:5432/kaijudrop npx drizzle-kit push && NODE_ENV=test DATABASE_URL=postgres://postgres:postgres@localhost:5432/kaijudrop node --experimental-vm-modules node_modules/vitest/vitest.mjs run --dir tests/api",
-    "test:e2e": "NODE_ENV=test playwright test",
-    "test:e2e:ui": "NODE_ENV=test playwright test --ui",
-    "test": "npm run test:unit && npm run test:api"
+    "db:push:test": "NODE_ENV=test bunx drizzle-kit push",
+    "test:unit": "bun test tests/unit",
+    "test:api": "NODE_ENV=test DATABASE_URL=postgres://postgres:postgres@localhost:5432/kaijudrop bunx drizzle-kit push && NODE_ENV=test DATABASE_URL=postgres://postgres:postgres@localhost:5432/kaijudrop bun test tests/api",
+    "test:e2e": "NODE_ENV=test bunx playwright test",
+    "test:e2e:ui": "NODE_ENV=test bunx playwright test --ui",
+    "test": "bun run test:unit && bun run test:api",
+    "db:migrate": "bun run db/migrate.ts",
+    "db:generate": "bunx drizzle-kit generate"
   },
   "dependencies": {
     "@nuxtjs/tailwindcss": "^6.14.0",
