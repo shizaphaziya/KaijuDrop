@@ -9,13 +9,13 @@ import { eq } from 'drizzle-orm';
 await setup();
 
 describe('Checkout API Endpoint', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     await resetAndSeedDatabase();
   });
 
   it('POST /api/checkout should successfully process order and reduce stock', async () => {
     // Before checkout: variant 11 has stock 5
-    const initialVariant = db.select().from(productVariants).where(eq(productVariants.id, 11)).get();
+    const initialVariant = await db.select().from(productVariants).where(eq(productVariants.id, 11)).limit(1).then((res) => res[0]);
     expect(initialVariant?.stock).toBe(5);
 
     const response: any = await $fetch('/api/checkout', {
@@ -41,14 +41,14 @@ describe('Checkout API Endpoint', () => {
     expect(response.order.totalPrice).toBe(18900 * 2);
 
     // Verify stock is decremented in DB (5 - 2 = 3)
-    const updatedVariant = db.select().from(productVariants).where(eq(productVariants.id, 11)).get();
+    const updatedVariant = await db.select().from(productVariants).where(eq(productVariants.id, 11)).limit(1).then((res) => res[0]);
     expect(updatedVariant?.stock).toBe(3);
 
     // Verify order and order items are stored in DB
-    const dbOrders = db.select().from(orders).where(eq(orders.id, response.order.id)).all();
+    const dbOrders = await db.select().from(orders).where(eq(orders.id, response.order.id));
     expect(dbOrders.length).toBe(1);
 
-    const dbOrderItems = db.select().from(orderItems).where(eq(orderItems.orderId, response.order.id)).all();
+    const dbOrderItems = await db.select().from(orderItems).where(eq(orderItems.orderId, response.order.id));
     expect(dbOrderItems.length).toBe(1);
     expect(dbOrderItems[0].variantId).toBe(11);
     expect(dbOrderItems[0].quantity).toBe(2);
@@ -73,7 +73,7 @@ describe('Checkout API Endpoint', () => {
     // We try to order 1 of Gojo and 1 of Asuka (which is out of stock).
     // The entire transaction must fail and roll back: Gojo's stock must remain 5, and no order should be created.
     
-    const initialOrdersCount = db.select().from(orders).all().length;
+    const initialOrdersCount = (await db.select().from(orders)).length;
 
     await expect(
       $fetch('/api/checkout', {
@@ -102,11 +102,11 @@ describe('Checkout API Endpoint', () => {
     ).rejects.toThrow();
 
     // Verify transaction rollback: Gojo's stock is still 5
-    const gojoVariant = db.select().from(productVariants).where(eq(productVariants.id, 11)).get();
+    const gojoVariant = await db.select().from(productVariants).where(eq(productVariants.id, 11)).limit(1).then((res) => res[0]);
     expect(gojoVariant?.stock).toBe(5);
 
     // Verify no new order was created in DB
-    const finalOrdersCount = db.select().from(orders).all().length;
+    const finalOrdersCount = (await db.select().from(orders)).length;
     expect(finalOrdersCount).toBe(initialOrdersCount);
   });
 });
