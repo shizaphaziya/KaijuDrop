@@ -1,9 +1,9 @@
 services:
   - type: web
     name: kaijudrop-web
-    env: node
-    buildCommand: "npm install --legacy-peer-deps && npm run build"
-    startCommand: "NODE_ENV=production DATABASE_URL=$DATABASE_URL npx drizzle-kit push && node .output/server/index.mjs"
+    env: bun
+    buildCommand: "bun install && bun run build && bun run db:generate"
+    startCommand: "NODE_ENV=production DATABASE_URL=$DATABASE_URL bun run db:migrate && bun run .output/server/index.mjs"
     envVars:
       - key: DATABASE_URL
         fromDatabase:

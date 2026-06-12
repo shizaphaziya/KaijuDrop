@@ -23,7 +23,7 @@ export default defineNuxtConfig({
 
   nitro: {
     // Explicitly using node-server for stability on Windows if Bun protocols leak
-    preset: 'node-server',
+    preset: 'bun',
   },
 
   app: {
