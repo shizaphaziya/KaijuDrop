@@ -3,9 +3,11 @@ services:
     name: kaijudrop-web
     env: bun
     buildCommand: "bun install && bun run build"
-    startCommand: "NODE_ENV=production bun x drizzle-kit push && bun run .output/server/index.mjs"
+    startCommand: "NODE_ENV=production DATABASE_URL=$DATABASE_URL bun x drizzle-kit push && bun run .output/server/index.mjs"
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: kaijudrop-db
           property: connectionString
+      - key: PORT
+        value: "3000"
